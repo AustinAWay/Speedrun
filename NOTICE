@@ -1,3 +1,5 @@
 The Unicode data in src/pipeline/gates/address-unicode.json includes its copyright notice and the Unicode License v3.
 
 Dependencies retain their own licenses. The optional local voice uses @echogarden/espeak-ng-emscripten under the GNU General Public License, version 3.
+
+The Grok driver downloads Xenova/all-MiniLM-L6-v2 for local semantic comparisons. The model is available under the Apache License, version 2.0, at https://huggingface.co/Xenova/all-MiniLM-L6-v2.

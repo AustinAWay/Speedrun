@@ -1,4 +1,10 @@
+import { GROK_MODELS } from "../../../contracts/course/kinds.ts";
+
 export const pricedModel = {
+  grokVoice: "xai/tts",
+  grokTranscription: "xai/grok-voice-transcribe-2.0",
+  grokSearch: "xai/web_search",
+  grokImage: "xai/grok-imagine-image",
   fable: "anthropic/claude-fable-5.2",
   opus: "anthropic/claude-opus-5.5",
   sonnet: "anthropic/claude-sonnet-5.5",
@@ -14,7 +20,7 @@ export const pricedModel = {
 
 export type PriceRoute = "gateway" | "direct";
 
-export type PriceVendor = "anthropic" | "openai" | "mistral" | "exa" | "cartesia";
+export type PriceVendor = "anthropic" | "openai" | "mistral" | "exa" | "cartesia" | "xai";
 
 export type PriceUnit =
   | "inputToken"
@@ -86,7 +92,7 @@ function rowsFor(prices: ModelPrices): PriceRow[] {
     longPromptMultiplier: prices.longPromptMultiplier ?? null,
     evidence: "measured",
     sourceUrl: prices.sourceUrl,
-    checkedOn: CHECKED_ON,
+    checkedOn: prices.vendor === "xai" ? "2026-12-19" : CHECKED_ON,
   }));
 }
 
@@ -122,7 +128,38 @@ function anthropicTokens(
   };
 }
 
+const grok = {
+  route: "direct",
+  vendor: "xai",
+  sourceUrl: "https://docs.grok.com/developers/pricing",
+} as const;
+
 const MODEL_PRICES: readonly ModelPrices[] = [
+  ...GROK_MODELS.map(
+    (model): ModelPrices => ({
+      ...grok,
+      model,
+      longPromptAbove: 199_999,
+      longPromptMultiplier: 2,
+      units: [
+        { unit: "inputToken", usdPerUnit: 2 / MILLION },
+        { unit: "cacheRead", usdPerUnit: 0.5 / MILLION },
+        { unit: "outputToken", usdPerUnit: 6 / MILLION },
+      ],
+    }),
+  ),
+  {
+    ...grok,
+    model: pricedModel.grokVoice,
+    units: [{ unit: "character", usdPerUnit: 15 / MILLION }],
+  },
+  { ...grok, model: pricedModel.grokSearch, units: [{ unit: "request", usdPerUnit: 5 / 1000 }] },
+  {
+    ...grok,
+    model: pricedModel.grokTranscription,
+    units: [{ unit: "minute", usdPerUnit: 0.1 / 60 }],
+  },
+  { ...grok, model: pricedModel.grokImage, units: [{ unit: "image", usdPerUnit: 0.02 }] },
   anthropicTokens(pricedModel.fable, { input: 8, output: 40, cacheRead: 0.2 }),
   anthropicTokens(pricedModel.opus, { input: 4, output: 20, cacheRead: 0.2 }),
   anthropicTokens(pricedModel.sonnet, { input: 2, output: 10, cacheRead: 0.1 }),

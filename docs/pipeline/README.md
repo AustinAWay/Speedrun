@@ -96,7 +96,15 @@ For each script, `writing/inputs.json` identifies the prompt and its checksum. T
 
 ## Narration
 
-**Live runs can cost money before narration starts.** The character limit applies only to speech.
+**Live runs can cost money before narration starts.**
+
+### Grok Voice
+
+Follow the [Grok setup](../../README.md#make-a-course-with-grok). With `MODEL_DRIVER=grok`, the pipeline uses your `XAI_API_KEY` for speech by default. The default English voice is `eve`. To change it, set `XAI_VOICE` to a [Grok voice ID](https://docs.grok.com/developers/model-capabilities/audio/text-to-speech) in `.env`. With the gateway driver, you can also select `--voice grok` explicitly if you supply an xAI key. Both options require `--live`.
+
+Grok receives the approved narration with pronunciations spelled out. It returns audio and character times. LAE groups them into words and checks the words against the script before rendering. Replay uses the saved audio and timings.
+
+### Gateway narration
 
 For ElevenLabs, create `~/.config/lea/elevenlabs.json` outside the repository. Give only your account access to this file. Replace `your-key` with your API key.
 
@@ -106,11 +114,11 @@ For ElevenLabs, create `~/.config/lea/elevenlabs.json` outside the repository. G
 
 Only `apiKey` is necessary. LAE uses this file for live gateway runs. Use `voiceId` to select a different voice.
 
-For Cartesia, set `CARTESIA_API_KEY` in `.env`. Use `CARTESIA_VOICE_ID` to select a voice. LAE uses Cartesia if there is no ElevenLabs file. A Cartesia profile with `--voice` takes priority.
+For Cartesia, set `CARTESIA_API_KEY` in `.env`. Use `CARTESIA_VOICE_ID` to select a voice. The gateway driver uses Cartesia if there is no ElevenLabs file. A Cartesia profile with `--voice` takes priority.
 
 ### Try narration without a paid voice account
 
-To test the pipeline before you set up a voice, add `--voice system`. LAE then narrates with the voice that is built into your computer. You need no voice account or key, and narration costs nothing. The scripts and checks still use the AI gateway.
+To test the pipeline before you set up a voice, add `--voice system`. LAE then narrates with the voice that is built into your computer. You need no voice account or key, and narration costs nothing. The scripts and checks still use your selected model provider.
 
 **This option is for testing only.** The built-in voices sound robotic, and on macOS the caption timings are estimates. Use [Kokoro](#narrate-for-free-with-kokoro), ElevenLabs or Cartesia for courses that you publish.
 
@@ -130,7 +138,7 @@ Add-Type -AssemblyName System.Speech; (New-Object System.Speech.Synthesis.Speech
 
 ### Narrate for free with Kokoro
 
-[Kokoro](https://github.com/thewh1teagle/kokoro-onnx) is a free neural voice that runs on an ordinary CPU and sounds natural enough to publish. Add `--voice kokoro` to use it. Like the built-in voice, it needs no voice account and narration costs nothing. The scripts and checks still use the AI gateway.
+[Kokoro](https://github.com/thewh1teagle/kokoro-onnx) is a free neural voice that runs on an ordinary CPU and sounds natural enough to publish. Add `--voice kokoro` to use it. Like the built-in voice, it needs no voice account and narration costs nothing. The scripts and checks still use your selected model provider.
 
 LAE does not install Kokoro. You install it once on your computer, with Python 3.10 or later.
 

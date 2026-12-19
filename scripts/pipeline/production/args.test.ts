@@ -146,6 +146,10 @@ it("accepts a course with saved narration and an explicit storyboard stop", () =
     voice: null,
     builtInVoice: "kokoro",
   });
+  expect(parse(...base, "--produce", "--live", "--voice", "grok")).toMatchObject({
+    voice: null,
+    builtInVoice: "grok",
+  });
 });
 it.each([
   ["unspecified provider", base],
@@ -252,6 +256,9 @@ it("accepts the computer's built-in voice for a session", () => {
   expect(parse(...flags)).toMatchObject({ voice: null, builtInVoice: "system" });
   const kokoro = flags.map((flag) => (flag === "system" ? "kokoro" : flag));
   expect(parse(...kokoro)).toMatchObject({ voice: null, builtInVoice: "kokoro" });
+  expect(() => parse(...flags.map((flag) => (flag === "system" ? "grok" : flag)))).toThrow(
+    /--session/,
+  );
   expect(() => parse(...flags, "--takes", "audio")).toThrow(/--takes/);
 });
 

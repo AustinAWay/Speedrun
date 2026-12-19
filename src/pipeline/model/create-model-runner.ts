@@ -13,7 +13,7 @@ import type { ModelRunner } from "./types.ts";
 
 export type ModelSetup =
   | { driver: "recorded"; recording: Recording }
-  | { driver: "gateway"; runner: ModelRunner }
+  | { driver: "gateway" | "grok"; runner: ModelRunner }
   | { driver: "byo"; onPark: (job: ParkedByoJob) => void }
   | { driver: "subscription-dev"; settings: SubscriptionDevSettings }
   | { driver: "content"; runner: ModelRunner };
@@ -21,8 +21,8 @@ export type ModelSetup =
 function selectDriver(setup: ModelSetup): ModelRunner {
   if (setup.driver === "recorded") return createRecordedDriver(setup.recording);
   if (setup.driver === "subscription-dev") return createSubscriptionDevDriver(setup.settings);
-  if (setup.driver === "gateway" || setup.driver === "content") return setup.runner;
-  return createByoDriver(setup.onPark);
+  if (setup.driver === "byo") return createByoDriver(setup.onPark);
+  return setup.runner;
 }
 
 export function createModelRunner(setup: ModelSetup, environment: ModelEnvironment): ModelRunner {

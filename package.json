@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@echogarden/espeak-ng-emscripten": "0.3.5",
+    "@huggingface/transformers": "4.3.2",
     "@kayahr/text-encoding": "2.2.2",
     "@raoh/notation-199x": "0.2.1",
     "@shikijs/langs": "4.6.0",

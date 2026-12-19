@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { AGENTS, type AgentId, type AgentStage } from "../agents.ts";
 import { type PriceOptions, priceUnitsUsd, priceUsd, vendorOf } from "../llm/pricing.ts";
-import type { PriceUnit, PriceVendor } from "../llm/pricing-table.ts";
+import { type PriceUnit, type PriceVendor, pricedModel } from "../llm/pricing-table.ts";
 import type { ModelDriverName, ModelRequest, ModelResponse } from "../model/types.ts";
 import { dearestTokensUsd, dearestUnitsUsd } from "./dearest.ts";
 
@@ -38,6 +38,15 @@ export function isStandIn(driver: ModelDriverName): boolean {
   return STAND_IN_DRIVERS.has(driver);
 }
 
+function chatCost(response: ModelResponse, driver: ModelDriverName, batch: boolean) {
+  if (isStandIn(driver)) return 0;
+  const tokens = priceUsd(response.model, response.usage, { batch });
+  if (driver !== "grok") return tokens;
+  if (response.costUsd !== undefined) return response.costUsd;
+  const search = priceUnitsUsd(pricedModel.grokSearch, "request", response.webSearchCalls ?? 0);
+  return tokens === null || search === null ? null : tokens + search;
+}
+
 export function costEventFor(
   request: ModelRequest,
   response: ModelResponse,
@@ -49,7 +58,7 @@ export function costEventFor(
   const { usage } = response;
   const batch = options.batch ?? false;
   const vendor = vendorOf(response.model);
-  const listed = isStandIn(driver) ? 0 : priceUsd(response.model, usage, { batch });
+  const listed = chatCost(response, driver, batch);
   return {
     requestId,
     answeredModel: response.model,

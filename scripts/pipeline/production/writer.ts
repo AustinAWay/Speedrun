@@ -123,7 +123,9 @@ export async function writeCourse(
   );
   const runner: ModelRunner = async (request) => {
     const answer = await deps.runner(request);
-    checkerCompany(deps, request.agent, answer.model);
+    if (deps.driver === "grok") {
+      if (answer.model !== request.model) throw new Error("Unexpected Grok model in script review");
+    } else checkerCompany(deps, request.agent, answer.model);
     return answer;
   };
   const wire = wireRunDepsWith(

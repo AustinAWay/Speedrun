@@ -43,6 +43,7 @@ async function synthesize(ctx: VoiceContext, course: Course, scripts: Scripts) {
     profile: args.voice ?? undefined,
     builtIn: args.builtInVoice,
     apiKey: env.CARTESIA_API_KEY,
+    grokKey: env.XAI_API_KEY,
     layer,
     record: run.record,
     concurrency: args.concurrency,

@@ -1,4 +1,5 @@
 const hosts = {
+  xai: "api.grok.com",
   openai: "api.openai.com",
   vercel: "ai-gateway.vercel.sh",
   cartesia: "api.cartesia.ai",

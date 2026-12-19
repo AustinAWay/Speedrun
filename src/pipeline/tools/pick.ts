@@ -1,4 +1,6 @@
+import { grokApi } from "../../framework/grok-api.ts";
 import { synthesize } from "../audio/cartesia.ts";
+import { grokTranscript, grokVoice } from "../audio/grok-voice.ts";
 import { kokoroVoice, kokoroVoiceDeps } from "../audio/kokoro-voice.ts";
 import { systemVoice, systemVoiceDeps } from "../audio/system-voice.ts";
 import type { VoiceProfile } from "../audio/voice-profile.ts";
@@ -8,12 +10,12 @@ import type { ModelDriverName } from "../model/types.ts";
 import type { Synthesize, Transcribe } from "./services.ts";
 
 function liveKey(driver: ModelDriverName, setting: string, key: string | undefined): string {
-  if (driver !== "gateway") {
+  if (driver !== "gateway" && driver !== "grok") {
     throw new Error(
       `pick: MODEL_DRIVER=${driver} has no live ${setting}; this service is a stand-in or not built for it`,
     );
   }
-  if (key === undefined) throw new Error(`pick: MODEL_DRIVER=gateway needs ${setting}`);
+  if (key === undefined) throw new Error(`pick: MODEL_DRIVER=${driver} needs ${setting}`);
   return key;
 }
 
@@ -30,12 +32,20 @@ export function pickVoice(
     const deps = kokoroVoiceDeps();
     return (text) => kokoroVoice(text, voice, deps);
   }
+  if (voice.provider === "grok") {
+    const send = grokApi(liveKey(driver, "XAI_API_KEY", apiKey));
+    return (text) => grokVoice(text, voice, send);
+  }
   if (driver === "subscription-dev" || driver === "recorded") return standInVoice;
   const key = liveKey(driver, "CARTESIA_API_KEY", apiKey);
   return (text) => synthesize(text, voice, key);
 }
 
 export function pickSpeech(driver: ModelDriverName, apiKey: string | undefined): Transcribe {
+  if (driver === "grok") {
+    const send = grokApi(apiKey);
+    return (audioPath) => grokTranscript(audioPath, send);
+  }
   if (driver === "subscription-dev" || driver === "recorded") {
     throw new Error(
       `pickSpeech: MODEL_DRIVER=${driver} has no speech-to-text stand-in; the spot check runs at the final pass, and audio ships on the word-match gate until then`,

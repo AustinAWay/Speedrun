@@ -1,10 +1,15 @@
-import type { CHECKERS, WRITERS } from "../../../contracts/course/kinds.ts";
+import {
+  type CHECKERS,
+  type GrokModel,
+  isGrokModel,
+  type WRITERS,
+} from "../../../contracts/course/kinds.ts";
 import { vendorOf } from "../llm/pricing.ts";
 import type { ModelVendor } from "../models.ts";
 
 export type Writer = (typeof WRITERS)[number];
 export type Checker = (typeof CHECKERS)[number];
-export type Company = ModelVendor;
+export type Company = ModelVendor | GrokModel;
 
 const COMPANIES: ReadonlySet<string> = new Set<Company>(["anthropic", "openai", "mistral"]);
 
@@ -36,6 +41,7 @@ export class SameCompanyCheckError extends Error {
 }
 
 export function companyOf(model: string, role: string): Company {
+  if (isGrokModel(model)) return model;
   const vendor = vendorOf(model);
   if (!isCompany(vendor)) throw new UnknownCompanyError(model, role);
   return vendor;

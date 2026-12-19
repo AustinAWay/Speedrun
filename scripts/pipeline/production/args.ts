@@ -26,6 +26,7 @@ export const usage = `Course production
   pnpm run pipeline --inspect lesson --verify --quiz
 
   --live                                 Configured providers, may incur charges
+                                         Grok and Grok Voice use MODEL_DRIVER=grok and XAI_API_KEY
   --session --sources <manifest.json>     Local HTML, AI exchange files and local narration
   --reuse-through <receipt.json>          Reuse matching replies from a sealed session
   --replay <sealed run>                   Offline rebuild using recorded inputs
@@ -42,7 +43,8 @@ export const usage = `Course production
   --academic <folder>                     Use a local board.json and its artwork
   --concurrency 1..8                      Concurrent units of work
   --takes <directory>                     MP3 and word timings or ElevenLabs timestamp JSON per stem
-  --voice <profile>                       Live voice profile, local for session scripts,
+  --voice <profile>                       Live voice profile, grok for xAI speech (live only),
+                                         local for session scripts,
                                          system to test with this computer's free voice,
                                          or kokoro for the free Kokoro voice (see docs)
   --stop-after <stage>                    ${stage.options.join(" → ")}
@@ -120,7 +122,7 @@ export function rawFlags(argv: readonly string[]) {
 
 type Flags = ReturnType<typeof rawFlags>;
 
-const BUILT_IN = ["system", "kokoro"] as const;
+const BUILT_IN = ["system", "kokoro", "grok"] as const;
 type BuiltIn = (typeof BUILT_IN)[number];
 const builtIn = (voice: string | undefined): BuiltIn | null =>
   BUILT_IN.find((name) => name === voice) ?? null;
@@ -128,7 +130,7 @@ const builtIn = (voice: string | undefined): BuiltIn | null =>
 function validateSession(v: Flags) {
   if (!v.produce || v.live || v.replay)
     throw new Error("--session requires --produce without --live or --replay");
-  if (v.voice && (!(v.voice === "local" || builtIn(v.voice)) || v.takes || v.motion))
+  if (v.voice && (!["local", "system", "kokoro"].includes(v.voice) || v.takes || v.motion))
     throw new Error(
       "--session supports --voice local, system or kokoro without --takes or --motion",
     );

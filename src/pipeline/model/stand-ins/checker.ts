@@ -1,7 +1,8 @@
+import { type GrokModel, isGrokModel } from "../../../../contracts/course/kinds.ts";
 import type { ModelDriverName } from "../types.ts";
 
 const COMPANIES = ["anthropic", "openai", "mistral"] as const;
-export type Company = (typeof COMPANIES)[number];
+export type Company = (typeof COMPANIES)[number] | GrokModel;
 export type CheckedBy = Company | "stand-in";
 
 export interface ClaudeRoute {
@@ -25,6 +26,7 @@ const COMPANY_OF_PREFIX: readonly [RegExp, Company][] = [
 ];
 
 export function companyOf(model: string): Company | null {
+  if (isGrokModel(model)) return model;
   if (!/^(?:[a-z0-9.-]+\/)?[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(model)) return null;
   return COMPANY_OF_PREFIX.find(([prefix]) => prefix.test(model))?.[1] ?? null;
 }
@@ -59,6 +61,7 @@ export function hasCheckerProvenance(record: {
   const company = companyOf(record.checkerModel);
   return (
     company !== null &&
+    isGrokModel(record.model) === isGrokModel(record.checkerModel) &&
     company !== record.madeBy &&
     (record.checkedBy === company || record.checkedBy === "stand-in")
   );
@@ -71,10 +74,20 @@ export function provenanceFor(
 ): Provenance {
   const madeBy = companyOrThrow(writerModel, "writer");
   const checker = companyOrThrow(checkerModel, "checker");
+  if (isGrokModel(writerModel) !== isGrokModel(checkerModel))
+    throw new Error("Cannot mix Grok and gateway review identities");
+  if (isGrokModel(writerModel) && driver !== "grok" && driver !== "recorded")
+    throw new Error("Grok model identities require the Grok driver or offline replay");
+  if (driver === "grok" && (!isGrokModel(writerModel) || checker === madeBy))
+    throw new Error("Grok runs require two different Grok models");
   if (checker === madeBy) {
     throw new Error(
       `checker: ${checkerModel} checks a script ${writerModel} wrote, and both are ${madeBy}; the checker must be another company`,
     );
   }
-  return { madeBy, checkedBy: driver === "gateway" ? checker : "stand-in", checkerModel };
+  return {
+    madeBy,
+    checkedBy: driver === "gateway" || driver === "grok" ? checker : "stand-in",
+    checkerModel,
+  };
 }

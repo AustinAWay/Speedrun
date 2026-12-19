@@ -1,4 +1,4 @@
-import { type CHECKERS, WRITERS } from "../../../contracts/course/kinds.ts";
+import { type CHECKERS, isGrokModel, WRITERS } from "../../../contracts/course/kinds.ts";
 import { type CostEvent, isStandIn } from "../cost/cost-event.ts";
 import type { UnknownPrice } from "../cost/meter.ts";
 import { vendorOf } from "../llm/pricing.ts";
@@ -6,7 +6,14 @@ import { standInEmbedder } from "../model/stand-ins/embeddings.ts";
 import { type ImageMaker, standInImageMaker } from "../model/stand-ins/images.ts";
 import type { TopicEmbedder } from "../model/topic-embeddings.ts";
 import type { ModelDriverName, ModelRunner } from "../model/types.ts";
-import { MODEL_CHOICE, type ModelChoiceTable, type ModelFor, modelChoiceFrom } from "../models.ts";
+import {
+  GROK_CHOICE,
+  MODEL_CHOICE,
+  type ModelChoiceTable,
+  type ModelFor,
+  modelChoiceFrom,
+  reviewIdentity,
+} from "../models.ts";
 import { createToolLayer, type ToolLayer, type ToolLayerOptions } from "../tools/layer.ts";
 import { modelTool } from "../tools/model.ts";
 import { embeddingTool, type MeteredEmbedder, type VendorServices } from "../tools/services.ts";
@@ -64,7 +71,7 @@ function servicesFor(chosen: DriverChoice): VendorServices {
 export function atomDeps(
   chosen: DriverChoice,
   tools: Omit<ToolLayerOptions, "driver" | "unknownPrice"> = {},
-  choice: ModelChoiceTable = MODEL_CHOICE,
+  choice: ModelChoiceTable = chosen.driver === "grok" ? GROK_CHOICE : MODEL_CHOICE,
 ): AtomDeps {
   const services = servicesFor(chosen);
   return {
@@ -97,6 +104,7 @@ export function meter(deps: AtomDeps): Metered {
 }
 
 function companyOf(model: string): Writer | null {
+  if (isGrokModel(model)) return model;
   const vendor = vendorOf(model);
   return WRITERS.find((writer) => writer === vendor) ?? null;
 }
@@ -112,7 +120,7 @@ export function checkerCompany(
   agent: keyof ModelChoiceTable,
   answeredBy: string,
 ): Checker {
-  const asked = meter.choice[agent].vendor;
+  const asked = reviewIdentity(meter.choice[agent]);
   const answered = companyOf(answeredBy);
   if (answered !== null && isStandIn(meter.driver)) return "stand-in";
   if (answered === asked) return asked;

@@ -95,6 +95,7 @@ describe("courseVoice", () => {
   it.each([
     ["system", "system-win32"],
     ["kokoro", "kokoro-v1.0"],
+    ["grok", "xai/tts"],
   ] as const)(
     "spells pronunciations inline for the %s voice and ignores Cartesia pins",
     async (provider, modelId) => {

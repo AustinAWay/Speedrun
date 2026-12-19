@@ -1,7 +1,7 @@
 import { askAgent, BadRecordError, ModelDeclinedError } from "../atoms/ask.ts";
 import type { Metered } from "../atoms/deps.ts";
 import { PromptBlock, prompt } from "../atoms/prompt.ts";
-import { GRADER_REFERENCE_MODEL } from "../models.ts";
+import { GRADER_REFERENCE_MODEL, GROK_CHOICE } from "../models.ts";
 import { type GraderRecord, graderRecord, graderTool } from "../questions/records.ts";
 import type { Grade } from "./mastery.ts";
 
@@ -124,10 +124,13 @@ async function gradeWith(model: string, input: GradeInput, answer: string, meter
 const answeredFully = (marks: readonly AtomMark[]) =>
   marks.length > 0 && marks.every((mark) => mark.mark === "present");
 
+const graderReference = (meter: Metered) =>
+  meter.choice === GROK_CHOICE ? meter.modelFor("freeResponseGrader") : GRADER_REFERENCE_MODEL;
+
 export async function gradeFreeResponse(
   input: GradeInput,
   meter: Metered,
-  reference: string = GRADER_REFERENCE_MODEL,
+  reference: string = graderReference(meter),
 ): Promise<FreeResponseGrade> {
   const trimmed = input.answer.trim();
   if (trimmed === "") {

@@ -17,18 +17,16 @@ const sample: PriceRow = {
 };
 
 describe("PRICE_TABLE", () => {
-  it("routes every row through the gateway except Cartesia, which is direct", () => {
-    const offGateway = PRICE_TABLE.filter((row) => row.route !== "gateway");
-    expect(offGateway.length).toBeGreaterThan(0);
-    for (const row of offGateway) expect(row.vendor, row.id).toBe("cartesia");
-    for (const row of PRICE_TABLE.filter((r) => r.vendor === "cartesia")) {
-      expect(row.route, row.id).toBe("direct");
+  it("routes only Cartesia and xAI directly", () => {
+    for (const row of PRICE_TABLE) {
+      const direct = row.vendor === "cartesia" || row.vendor === "xai";
+      expect(row.route, row.id).toBe(direct ? "direct" : "gateway");
     }
   });
 
   it("prices every vendor pricing names and no Google or DeepSeek model", () => {
     expect(new Set(PRICE_TABLE.map((row) => row.vendor))).toEqual(
-      new Set(["anthropic", "openai", "mistral", "exa", "cartesia"]),
+      new Set(["anthropic", "openai", "mistral", "exa", "cartesia", "xai"]),
     );
     for (const row of PRICE_TABLE) expect(row.model, row.id).not.toMatch(/gemini|google|deepseek/i);
   });

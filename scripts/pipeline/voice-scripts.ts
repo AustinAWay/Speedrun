@@ -4,6 +4,7 @@ import {
   courseVoice,
   spokenForVoice,
 } from "../../src/pipeline/audio/course-voice.ts";
+import { grokVoiceProfile } from "../../src/pipeline/audio/grok-voice.ts";
 import { kokoroVoiceProfile } from "../../src/pipeline/audio/kokoro-voice.ts";
 import { systemVoiceProfile } from "../../src/pipeline/audio/system-voice.ts";
 import { encodeMp3WithFfmpeg, voiceAll } from "../../src/pipeline/audio/tts.ts";
@@ -20,11 +21,13 @@ import type { RecordCost, ToolLayer } from "../../src/pipeline/tools/layer.ts";
 import { pickVoice } from "../../src/pipeline/tools/pick.ts";
 import { voiceTool } from "../../src/pipeline/tools/services.ts";
 
-export type BuiltInVoice = "system" | "kokoro";
+export type BuiltInVoice = "system" | "kokoro" | "grok";
 
 function baseVoiceFor(options: VoiceOptions): VoiceProfile {
   if (options.builtIn === "system") return systemVoiceProfile();
   if (options.builtIn === "kokoro") return kokoroVoiceProfile();
+  if (options.builtIn === "grok" || (options.layer.driver === "grok" && !options.profile))
+    return grokVoiceProfile();
   if (isStandIn(options.layer.driver)) return LOCAL_VOICE;
   return loadVoiceProfile(options.profile);
 }
@@ -32,9 +35,10 @@ function baseVoiceFor(options: VoiceOptions): VoiceProfile {
 interface VoiceOptions {
   readonly courseFile: CourseFile | null;
   readonly profile: string | undefined;
-  /** A free voice on this computer instead of a paid provider. */
+  /** A named voice instead of a file-based Cartesia profile. */
   readonly builtIn?: BuiltInVoice | null;
   readonly apiKey: string | undefined;
+  readonly grokKey?: string | undefined;
   readonly layer: ToolLayer;
   readonly record: RecordCost;
   readonly audioDir: string;
@@ -49,7 +53,8 @@ export async function voiceScripts(options: VoiceOptions) {
   const baseVoice = baseVoiceFor(options);
   const free = isComputerVoice(baseVoice);
 
-  const dictionaryKey = free || isStandIn(driver) ? undefined : apiKey;
+  const dictionaryKey =
+    baseVoice.provider === "cartesia" && !isStandIn(driver) ? apiKey : undefined;
   const course: CourseVoice = courseFile
     ? await courseVoice(
         courseFile,
@@ -64,7 +69,7 @@ export async function voiceScripts(options: VoiceOptions) {
       };
   const voice = course.profile;
 
-  const speak = pickVoice(driver, voice, apiKey);
+  const speak = pickVoice(driver, voice, voice.provider === "grok" ? options.grokKey : apiKey);
   // A voice on this computer costs nothing, so it skips the metered provider layer.
   const say = free
     ? speak

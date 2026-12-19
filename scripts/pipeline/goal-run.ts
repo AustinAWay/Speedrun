@@ -18,7 +18,7 @@ import {
 import { serializeRecording } from "../../src/pipeline/model/recording-file.ts";
 import type { WebSearch } from "../../src/pipeline/model/stand-ins/search.ts";
 import type { ModelRequest, ModelRunner } from "../../src/pipeline/model/types.ts";
-import { MODEL_CHOICE, modelChoiceFrom, SERVICE_MODELS } from "../../src/pipeline/models.ts";
+import { modelChoiceFrom, SERVICE_MODELS } from "../../src/pipeline/models.ts";
 import { organizeCourse } from "../../src/pipeline/organize/organize.ts";
 import { claudeWebSearch } from "../../src/pipeline/research/claude-search.ts";
 import {
@@ -50,7 +50,7 @@ const GOAL_USAGE = 'pnpm run pipeline --goal "<what to learn>" --out <folder>';
 type Log = (line: string) => void;
 
 function liveRunner(chosen: ChosenDriver): ModelRunner {
-  if (chosen.driver === "gateway") return chosen.runner;
+  if (chosen.driver === "gateway" || chosen.driver === "grok") return chosen.runner;
   if (chosen.driver !== "subscription-dev") {
     return async (request) => {
       throw new Error(`goal run: no saved answer for ${request.label} and no live driver`);
@@ -87,8 +87,9 @@ function parseGoalArgs(argv: readonly string[], cwd: string) {
 }
 
 function liveSearch(chosen: ChosenDriver, settings: ModelSettings, models: AtomDeps): WebSearch {
-  const searcher = modelChoiceFrom(MODEL_CHOICE)("searcher");
-  if (chosen.driver === "gateway") return gatewayWebSearch(models.layer, models.runner, searcher);
+  const searcher = modelChoiceFrom(models.choice)("searcher");
+  if (chosen.driver === "gateway" || chosen.driver === "grok")
+    return gatewayWebSearch(models.layer, models.runner, searcher);
   if (chosen.driver !== "subscription-dev") return async () => [];
   return patient(
     standInWhenLimited(
@@ -108,7 +109,7 @@ function liveEmbedder(
   const saved = parseEmbeddingRecording(readFileSync(path, "utf8"));
   return savedEmbeddingsFirst(
     saved,
-    chosen.driver === "gateway" ? models.embedder : null,
+    chosen.driver === "gateway" || chosen.driver === "grok" ? models.embedder : null,
     onReplay,
   );
 }
@@ -132,17 +133,20 @@ export interface ReplayCount {
 
 function recordingLabel(goal: string, settings: ModelSettings, replays: ReplayCount, at: Date) {
   const realGateway = settings.driver === "gateway" && settings.gatewayBaseUrl === undefined;
+  const grok = settings.driver === "grok" && !settings.content;
   const mixed = replays.replayed > 0 && !replays.savedAnswersReal;
-  const why = !realGateway
-    ? "Stand-in: not answered by the real gateway, so it proves wiring only, never quality."
-    : mixed
-      ? `Stand-in: ${replays.replayed} calls replayed answers saved by an earlier run that was not the real gateway, so it proves wiring only, never quality.`
-      : "Answered by Vercel AI Gateway with a real key.";
+  const why = grok
+    ? "Grok writes and reviews with different models from xAI. Source comparisons use local MiniLM."
+    : !realGateway
+      ? "Stand-in: not answered by the real gateway, so it proves wiring only, never quality."
+      : mixed
+        ? `Stand-in: ${replays.replayed} calls replayed answers saved by an earlier run that was not the real gateway, so it proves wiring only, never quality.`
+        : "Answered by Vercel AI Gateway with a real key.";
   return {
     format: "goal-recording-v1",
     goal,
     driver: settings.content ? "content" : settings.driver,
-    standIn: !realGateway || mixed,
+    standIn: !(realGateway || grok) || mixed,
     why,
     replayed: replays.replayed,
     recordedAt: at.toISOString(),

@@ -64,8 +64,11 @@ export interface ModelResponse {
   stopReason: string;
   usage: ModelUsage;
   model: string;
+  /** Provider-reported charge including any server-side searches. */
+  costUsd?: number;
+  webSearchCalls?: number;
 }
 
 export type ModelRunner = (request: ModelRequest) => Promise<ModelResponse>;
 
-export type ModelDriverName = "gateway" | "byo" | "subscription-dev" | "recorded";
+export type ModelDriverName = "gateway" | "grok" | "byo" | "subscription-dev" | "recorded";

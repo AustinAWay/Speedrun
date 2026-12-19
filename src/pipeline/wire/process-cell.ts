@@ -126,6 +126,8 @@ async function repairWithMeter(
       if (driver && isStandIn(driver)) return { ...result, checkedBy: "stand-in" };
       if (driver === "gateway" && result.checkedBy === "stand-in")
         throw new Error("The gateway accuracy judge answered from an unexpected company");
+      if (driver === "grok" && result.checkedBy === "stand-in")
+        throw new Error("The Grok accuracy judge answered with an unexpected model");
       return result;
     },
   }).catch((error: unknown) => {

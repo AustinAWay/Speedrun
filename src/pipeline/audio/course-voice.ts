@@ -52,8 +52,8 @@ export async function courseVoice(
 ): Promise<CourseVoice> {
   const lexicon = courseLexicon(course);
   const items = dictionaryItems(lexicon);
-  if (isComputerVoice(base)) {
-    // A voice on this computer has no Cartesia model or dictionary, so it spells pronunciations inline.
+  if (isComputerVoice(base) || base.provider === "grok") {
+    // These voices spell pronunciations inline and ignore Cartesia model and dictionary pins.
     return {
       profile: { ...base, pronunciationDictId: null },
       lexicon,

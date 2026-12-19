@@ -1,8 +1,36 @@
-# LAE · Learn Anything Efficiently
+# Speedrun with Grok
 
-LAE makes a video course from a learning goal. Each topic has a separate video with narration, diagrams and captions.
+Turn a learning goal into short videos with Grok narration, diagrams, captions and practice questions. This branch runs the same LAE (Learn Anything Efficiently) course pipeline with **one xAI API key** for research, writing, review and speech.
 
-This branch uses English. For courses in Spanish, use the [Spanish branch](https://github.com/AustinAWay/Speedrun/tree/spanish).
+[Grok bot template](templates/grok.md) · [Try it without credentials](#try-it-without-credentials) · [Original branch](https://github.com/AustinAWay/Speedrun/tree/main) · [Spanish branch](https://github.com/AustinAWay/Speedrun/tree/spanish)
+
+## Make a course with Grok
+
+Install Node.js 24, pnpm 12.25.1, FFmpeg and ffprobe. With Node.js 24 and Corepack you can run the following commands.
+
+```sh
+git clone --branch grok --single-branch https://github.com/AustinAWay/Speedrun.git
+cd Speedrun
+corepack enable
+pnpm install --frozen-lockfile
+cp .env.example .env
+```
+
+Open the new `.env` file and put your [xAI API key](https://console.x.ai/team/default/api-keys) after `XAI_API_KEY=`. Leave `MODEL_DRIVER=grok` in place. Keep this file private. If you already have a checkout, add the settings to your existing `.env` instead of replacing it.
+
+**Live runs spend [xAI API credits](https://docs.grok.com/developers/pricing).** API billing is separate from a Grok or X subscription. To check the scripts before paying for narration, replace `--questions` with `--stop-after scripts`.
+
+```sh
+pnpm run pipeline --goal "Tell whether a sample is pure gold by checking each atom in a drawing" \
+  --live --short-clips --questions --out .storage/atoms
+pnpm run pipeline --inspect .storage/atoms --verify --quiz
+```
+
+Open `clip-01.mp4` in the run directory shown in the terminal. Each clip has a matching `.vtt` caption file. See `clips.json` for playback order. To make one video with chapters, replace `--short-clips` with `--continuous`.
+
+Grok 4.7 writes the lessons. Grok 4.6 checks accuracy and solves practice questions independently. Both models are from xAI. Grok Voice supplies the narration and caption times. Change `XAI_VOICE=eve` to another [voice ID](https://docs.grok.com/developers/model-capabilities/audio/text-to-speech) to switch narrators.
+
+The pipeline reads public source pages to check quotations. For semantic comparisons it downloads [MiniLM](https://huggingface.co/Xenova/all-MiniLM-L6-v2) once (about 23 MB) and runs it locally. No additional AI account is required.
 
 ## Three short science lessons
 
@@ -64,31 +92,11 @@ Use the course file to prepare three prompts. This command stops before the firs
 
 [See how we made the videos](docs/pipeline/README.md#the-three-example-videos) and how to make new versions from the course file.
 
-## Generate a course
+## Other provider options
 
-**Live runs use paid services.** To check the scripts before you pay for narration, replace `--questions` with `--stop-after scripts`.
+For free local narration, add `--voice kokoro` after [installing Kokoro](docs/pipeline/README.md#narrate-for-free-with-kokoro). For a quick test, `--voice system` uses [your computer's built-in voice](docs/pipeline/README.md#try-narration-without-a-paid-voice-account). Research and writing still use the selected model provider.
 
-To narrate without a paid voice account, skip step 3 and add `--voice kokoro` to the command in step 4. LAE then uses [Kokoro](docs/pipeline/README.md#narrate-for-free-with-kokoro), a free natural voice that you install once. To test quickly with no install, use `--voice system` for [your computer's built-in voice](docs/pipeline/README.md#try-narration-without-a-paid-voice-account).
-
-1. Install FFmpeg and ffprobe.
-2. Set `MODEL_DRIVER=gateway` and `AI_GATEWAY_API_KEY` in your local `.env` file.
-3. [Set up narration](docs/pipeline/README.md#narration) with ElevenLabs or Cartesia.
-4. Generate the videos and practice questions.
-
-   ```sh
-   pnpm run pipeline --goal "Tell whether a sample is pure gold by checking each atom in a drawing" \
-     --live --short-clips --questions --out .storage/atoms
-   ```
-
-5. Check the files and show the questions.
-
-   ```sh
-   pnpm run pipeline --inspect .storage/atoms --verify --quiz
-   ```
-
-6. Play `clip-01.mp4` in the run directory. Use `clips.json` for the video sequence.
-
-LAE makes one MP4 file and one VTT caption file for each topic and recap. Each video has a 35-second limit. For a single course video, replace `--short-clips` with `--continuous`.
+To use the original gateway setup, set `MODEL_DRIVER=gateway` and `AI_GATEWAY_API_KEY` in `.env` and [set up narration](docs/pipeline/README.md#narration). The same commands work with either setup.
 
 ## Check the installation
 

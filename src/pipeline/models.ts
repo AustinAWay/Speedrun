@@ -1,3 +1,4 @@
+import { GROK_MODELS, isGrokModel } from "../../contracts/course/kinds.ts";
 import type { AgentId } from "./agents.ts";
 import { vendorOf } from "./llm/pricing.ts";
 import { type PriceVendor, VENDOR_MODEL_IDS } from "./llm/pricing-table.ts";
@@ -37,7 +38,7 @@ type RiskClass = "ruins" | "fewCalls" | "cheaperSafe";
 
 interface ModelChoice {
   effort?: Effort;
-  vendor: ModelVendor;
+  vendor: ModelVendor | "xai";
   model: string;
   riskClass: RiskClass;
   batchable: boolean;
@@ -157,6 +158,37 @@ function isService(made: AgentId | ServiceId): made is ServiceId {
   return made in SERVICE_MODELS;
 }
 
+// Only this fixed, opt-in table uses a single provider. Gateway choices still require
+// separate companies. A blind solver also needs a different model from its grader.
+function grokChoices(): ModelChoiceTable {
+  const [writerModel, reviewerModel] = GROK_MODELS;
+  const reviewers = new Set(CHECKS.map(({ checkedBy }) => checkedBy));
+  const table = { ...MODEL_CHOICE };
+  for (const agent of Object.keys(table) as AgentId[]) {
+    table[agent] = Object.freeze({
+      ...table[agent],
+      vendor: "xai" as const,
+      model: reviewers.has(agent) ? reviewerModel : writerModel,
+      bakeOffId: null,
+      changedOn: "2026-12-19",
+    });
+  }
+  const pairs: Check[] = [...CHECKS, { made: "questionSolver", checkedBy: "freeResponseGrader" }];
+  for (const { made, checkedBy } of pairs) {
+    if (!isService(made) && table[made].model === table[checkedBy].model)
+      throw new Error(`Grok needs distinct models for ${made} and ${checkedBy}`);
+  }
+  return Object.freeze(table);
+}
+
+export const GROK_CHOICE = grokChoices();
+
+export function reviewIdentity(row: ModelChoice) {
+  if (row.vendor !== "xai") return row.vendor;
+  if (!isGrokModel(row.model)) throw new Error("Unknown Grok model");
+  return row.model;
+}
+
 export function vendorOfMaker(
   made: AgentId | ServiceId,
   choice: ModelChoiceTable,
@@ -203,6 +235,7 @@ export function vendorProblems(
 }
 
 export function modelChoiceFrom(choice: ModelChoiceTable): ModelFor {
+  if (choice === GROK_CHOICE) return (agent) => choice[agent].model;
   const refused = vendorProblems(choice);
   if (refused.length > 0) {
     throw new Error(

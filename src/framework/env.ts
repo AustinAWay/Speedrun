@@ -4,7 +4,8 @@ const optional = z.string().min(1).optional();
 const schema = z.object({
   APP_ENV: z.enum(["local", "test", "preview", "staging", "production"]).default("local"),
   NODE_ENV: optional,
-  MODEL_DRIVER: z.enum(["recorded", "gateway", "subscription-dev"]).default("recorded"),
+  MODEL_DRIVER: z.enum(["recorded", "gateway", "grok", "subscription-dev"]).default("recorded"),
+  XAI_API_KEY: z.string().optional(),
   MODEL_RECORDING: optional,
   FAKE_PROVIDER_PROFILE: z.literal("content").optional(),
   AI_GATEWAY_API_KEY: optional,

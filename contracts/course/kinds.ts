@@ -23,6 +23,12 @@ export const ATOM_KINDS = [
   "limit",
 ] as const;
 
-export const WRITERS = ["anthropic", "openai", "mistral", "owner"] as const;
+// A Grok run separates writers from reviewers by model. Both IDs name the same vendor.
+export const GROK_MODELS = ["xai/grok-4.7", "xai/grok-4.6"] as const;
+export type GrokModel = (typeof GROK_MODELS)[number];
+export const isGrokModel = (model: string): model is GrokModel =>
+  GROK_MODELS.some((id) => id === model);
 
-export const CHECKERS = ["anthropic", "openai", "mistral", "stand-in"] as const;
+export const WRITERS = ["anthropic", "openai", "mistral", ...GROK_MODELS, "owner"] as const;
+
+export const CHECKERS = ["anthropic", "openai", "mistral", ...GROK_MODELS, "stand-in"] as const;

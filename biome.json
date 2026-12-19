@@ -109,6 +109,12 @@
     {
       "includes": [
         "src/framework/env.ts",
+        "src/server/providers/grok.ts",
+        "src/server/providers/grok-services.ts",
+        "src/server/providers/grok.test.ts",
+        "src/pipeline/audio/grok-voice.ts",
+        "src/pipeline/audio/grok-voice.test.ts",
+        "scripts/pipeline/production/grok.test.ts",
         "src/pipeline/audio/cartesia.test.ts",
         "src/pipeline/audio/cartesia.ts",
         "src/pipeline/audio/spotcheck.test.ts",

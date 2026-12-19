@@ -1,4 +1,5 @@
 import { meter } from "../../atoms/deps.ts";
+import { reviewIdentity } from "../../models.ts";
 import type { ResearchDeps } from "../session.ts";
 import { checkEvidence } from "./atom-check.ts";
 import { admittedLibrary, citation, passageIndex, type Target } from "./atom-library.ts";
@@ -44,7 +45,7 @@ export async function researchAtoms(
     if (!planned) continue;
     const primary = citation(passage, claim.quote);
     if (!primary) continue;
-    if (claim.madeBy === deps.choice.atomJudge.vendor)
+    if (claim.madeBy === reviewIdentity(deps.choice.atomJudge))
       throw new Error("researchAtoms: each claim requires a checker independent of its writer");
     targets.set(claimKey(claim), { claim, passage, primary, planned });
   }

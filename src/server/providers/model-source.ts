@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { ClaudeHost, Env } from "../../framework/env.ts";
+import { grokApi } from "../../framework/grok-api.ts";
 import { type UnknownPrice, unknownPriceFor } from "../../pipeline/cost/meter.ts";
 import { createModelRunner, type ModelSetup } from "../../pipeline/model/create-model-runner.ts";
 import type { SubscriptionDevSettings } from "../../pipeline/model/drivers/subscription-dev.ts";
@@ -15,8 +16,11 @@ import type { ChosenDriver } from "../../pipeline/run/wiring.ts";
 
 import { gatewayEmbedder, gatewayImageMaker } from "./gateway-services.ts";
 import { createGatewayHttpTransport, createGatewaySend } from "./gateway-transport.ts";
+import { grokRunner } from "./grok.ts";
+import { grokImageMaker, localEmbedder } from "./grok-services.ts";
 
 export interface ModelSettings {
+  grokKey?: string | undefined;
   gatewayKey: string | undefined;
   gatewayBaseUrl?: string | undefined;
   driver: Env["MODEL_DRIVER"];
@@ -38,6 +42,7 @@ export function modelSettingsFrom(
 ): ModelSettings {
   return {
     driver: env.MODEL_DRIVER,
+    grokKey: env.XAI_API_KEY,
     content: env.FAKE_PROVIDER_PROFILE === "content",
     gatewayKey: env.AI_GATEWAY_API_KEY,
     gatewayBaseUrl: env.AI_GATEWAY_BASE_URL,
@@ -56,6 +61,8 @@ export function modelSettingsFrom(
 }
 
 function setupFor(settings: ModelSettings, read: ReadText): ModelSetup {
+  if (settings.driver === "grok")
+    return { driver: "grok", runner: grokRunner(grokApi(settings.grokKey)) };
   if (settings.driver === "subscription-dev") {
     return { driver: "subscription-dev", settings: settings.subscriptionDev };
   }
@@ -76,7 +83,11 @@ function setupFor(settings: ModelSettings, read: ReadText): ModelSetup {
   return { driver: "recorded", recording: parseRecording(read(settings.recordingPath)) };
 }
 
-function gatewayServices(settings: ModelSettings) {
+function liveServices(settings: ModelSettings) {
+  if (settings.driver === "grok")
+    return {
+      services: { embed: localEmbedder(), makeImage: grokImageMaker(grokApi(settings.grokKey)) },
+    };
   if (settings.driver !== "gateway") return {};
   const send = createGatewaySend(
     { apiKey: settings.gatewayKey, baseUrl: settings.gatewayBaseUrl },
@@ -102,7 +113,7 @@ export function chooseModelDriver(
       driver: settings.driver,
       runner: createModelRunner(setupFor(settings, read), settings.environment),
       unknownPrice: settings.unknownPrice,
-      ...gatewayServices(settings),
+      ...liveServices(settings),
     };
   };
 }

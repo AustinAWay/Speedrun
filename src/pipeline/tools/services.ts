@@ -2,7 +2,7 @@ import type { AgentId, AgentStage } from "../agents.ts";
 import type { CartesiaTake } from "../audio/cartesia.ts";
 import type { HeardWord } from "../audio/spotcheck.ts";
 import { type ToolService, unitCostEvent } from "../cost/cost-event.ts";
-import type { PriceUnit } from "../llm/pricing-table.ts";
+import { type PriceUnit, pricedModel } from "../llm/pricing-table.ts";
 import type { ImageMaker } from "../model/stand-ins/images.ts";
 import type { SearchHit, WebSearch } from "../model/stand-ins/search.ts";
 import { SERVICE_MODELS } from "../models.ts";
@@ -51,6 +51,8 @@ export function searchTool(
   record: RecordCost,
   caller: Caller,
 ): WebSearch {
+  // The Grok response includes server-side tool charges in the chat bill.
+  if (layer.driver === "grok") return (query) => search(query, record);
   const service = {
     service: "search",
     model: SERVICE_MODELS.search.model,
@@ -95,7 +97,8 @@ export function speechTool(
   record: RecordCost,
   caller: Caller,
 ): Transcribe {
-  const model = SERVICE_MODELS.narrationCheck.model;
+  const model =
+    layer.driver === "grok" ? pricedModel.grokTranscription : SERVICE_MODELS.narrationCheck.model;
   const service = { service: "speech", model, unit: "minute" } as const;
   return (audioPath) =>
     unitCall(layer, record, caller, service, async () => {
@@ -123,7 +126,8 @@ export function imageTool(
   record: RecordCost,
   caller: Caller,
 ): ImageMaker {
-  const service = { service: "images", model: SERVICE_MODELS.images.model, unit: "image" } as const;
+  const model = layer.driver === "grok" ? pricedModel.grokImage : SERVICE_MODELS.images.model;
+  const service = { service: "images", model, unit: "image" } as const;
   return (request) => {
     if (request.width !== PRICED_IMAGE.width || request.height !== PRICED_IMAGE.height) {
       return Promise.reject(new UnpricedImageSizeError(request.width, request.height));
@@ -153,6 +157,7 @@ export function embeddingTool(
   record: RecordCost,
   caller: Caller,
 ): (texts: readonly string[]) => Promise<number[][]> {
+  if (layer.driver === "grok") return async (texts) => (await embed(texts)).vectors;
   const model = SERVICE_MODELS.embeddings.model;
   const service = { service: "embeddings", model, unit: "inputToken" } as const;
   return (texts) =>
