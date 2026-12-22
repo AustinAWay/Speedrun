@@ -4,6 +4,14 @@ LAE makes a video course from a learning goal. Each topic has a separate video w
 
 This branch uses English. For courses in Spanish, use the [Spanish branch](https://github.com/AustinAWay/Speedrun/tree/spanish).
 
+## Try the math tutor
+
+Run `pnpm math` with Node.js 24 and open `.storage/math.html`. No credentials are needed.
+
+Enter **8** for **2x + 4 = 12**. Did you add 4 on the right, or did you get to 2x = 8 and stop? Choose your line to get a specific correction. You can also enter your work to check each step.
+
+[See the nine skills and the course workflow](docs/pipeline/math.md) · [Run the error-path audit](scripts/pipeline/math-audit.ts)
+
 ## Three short science lessons
 
 Each video explains one idea in about 30 seconds. Select a picture to play the video. Select **CC** to read the captions.

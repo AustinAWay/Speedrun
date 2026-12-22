@@ -9,6 +9,9 @@
     "node": ">=24"
   },
   "scripts": {
+    "math": "node scripts/pipeline/math-demo.ts",
+    "math:audit": "node scripts/pipeline/math-audit.ts",
+    "math:browser": "node scripts/pipeline/math-browser.ts",
     "pipeline": "node --env-file-if-exists=.env scripts/pipeline/run.cli.ts",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "typecheck": "tsc --noEmit",

@@ -89,7 +89,7 @@ For each script, `writing/inputs.json` identifies the prompt and its checksum. T
 | `--prerequisites assume` | LAE assumes that the learner knows the basic skills. |
 | `--max-atoms N` | Sets the maximum number of facts. LAE can stop if this limit excludes a necessary fact. |
 | `--stop-after scripts` | Stops before narration. Omit `--questions` for this option. |
-| `--questions` | Adds practice questions to a run that starts with `--goal`. |
+| `--questions` | Adds practice questions to a run that starts with `--goal`. Supported topics also get [interactive math practice](math.md). |
 | `--stop-after storyboard` | Makes sample frames for inspection before LAE makes the videos. |
 | `--style simple` | Uses scene templates. The default style for short videos uses diagrams. |
 | `--continuous` | Makes one video with chapters for a new run. |

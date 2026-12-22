@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Speedrun · Math practice</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M0 24 9 8h6L6 24zm9 0 9-16h6l-9 16zm9 0 9-16h5l-9 16z" fill="#bdff74"/></svg>Speedrun</div>
+<span class="badge">Math practice</span><span id="total"></span>
+</div></header>
+<main class="wrap">
+<aside><div class="eyebrow">Practice by skill</div><nav id="skills" aria-label="Skills"></nav>
+<select id="mobile" aria-label="Skill"></select></aside>
+<section>
+<div class="head"><h1 id="title">Math practice</h1><span id="count"></span></div>
+<div id="progress" aria-hidden="true"></div>
+<div class="sheet">
+<div id="card">
+<svg viewBox="0 0 300 300" aria-hidden="true">
+<g stroke="currentColor" fill="none" stroke-width="1.6">
+<ellipse cx="150" cy="150" rx="145" ry="57" transform="rotate(-35 150 150)"/>
+<ellipse cx="150" cy="150" rx="145" ry="57" transform="rotate(25 150 150)"/>
+<ellipse cx="150" cy="150" rx="145" ry="57" transform="rotate(85 150 150)"/>
+</g><circle cx="150" cy="150" r="11" fill="currentColor"/></svg>
+<div class="eyebrow" id="ask"></div>
+<div id="expression"></div>
+</div>
+<div id="panel" aria-live="polite"></div>
+</div>
+</section>
+</main>
+<script type="application/json" id="data">"__DATA__"</script>
+<script type="module">/*PLAYER*/</script>
+</body>
+</html>

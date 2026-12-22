@@ -1,0 +1,56 @@
+@media (max-width: 880px) {
+  main.wrap {
+    display: block;
+    max-width: 700px;
+    padding: 24px 0;
+  }
+  nav,
+  aside .eyebrow {
+    display: none;
+  }
+  #mobile {
+    display: block;
+    width: 100%;
+    margin-bottom: 25px;
+    padding: 10px;
+  }
+}
+@media (max-width: 560px) {
+  .badge {
+    display: none;
+  }
+  header .wrap {
+    height: 60px;
+  }
+  #panel,
+  #card {
+    padding: 24px;
+  }
+  #card svg {
+    right: -120px;
+    opacity: 0.14;
+  }
+  .row {
+    flex-direction: column;
+  }
+  #count {
+    font-size: 12px;
+  }
+  #progress {
+    margin: 16px 0;
+  }
+}
+.fraction {
+  display: inline-flex;
+  vertical-align: middle;
+  flex-direction: column;
+  font-size: 0.78em;
+  line-height: 1.08;
+  text-align: center;
+}
+.fraction span {
+  padding: 0 0.1em;
+}
+.fraction span:first-child {
+  border-bottom: 2px solid currentColor;
+}

@@ -12,6 +12,7 @@ import type { QuestionAtom, QuestionTopic } from "../../../src/pipeline/question
 import { mapPool } from "../../../src/pipeline/run/pool.ts";
 import { CodeWorker } from "./code-worker.ts";
 import type { Verified } from "./lesson-index.ts";
+import { publishMath } from "./math.ts";
 import type { Exam } from "./practice.ts";
 import type { ApprovedScripts } from "./scripts.ts";
 import { screenedTranscripts } from "./transfer.ts";
@@ -133,5 +134,7 @@ export async function buildPracticeBank(
   run.output.log(
     `questions: ${accepted.length} approved, ${dropped.length + omitted.length} omitted, ${missing.length} atoms without practice`,
   );
+  const drafts = accepted.map((q) => q.draft);
+  if (drafts.length && !missing.length) publishMath(run.output, topics, reserved, drafts);
   return { accepted, missing };
 }
