@@ -6,11 +6,13 @@ This branch uses English. For courses in Spanish, use the [Spanish branch](https
 
 ## Try the math tutor
 
-Run `pnpm math` with Node.js 24 and open `.storage/math.html`. No credentials are needed.
+With Node.js 24, run `pnpm install --frozen-lockfile` and `pnpm math`. Open `.storage/math.html` and choose **Try your own**. The tutor runs offline.
 
-Enter **8** for **2x + 4 = 12**. Did you add 4 on the right, or did you get to 2x = 8 and stop? Choose your line to get a specific correction. You can also enter your work to check each step.
+Give it `3(x − 2) + 5 = 2x + 9` and the answer `6`. It reconstructs a possible mistake, asks whether the step matches your work and lets you fix just the multiplication you missed. You can also paste a full attempt to find the first line that changes the solution.
 
-[See the nine skills and the course workflow](docs/pipeline/math.md) · [Run the error-path audit](scripts/pipeline/math-audit.ts)
+On the opening equation, enter `8` and choose **Unsure? Try a quick check**. The tutor generates a second equation where the two modeled mistakes give different answers.
+
+[How the tracer works](docs/pipeline/math.md) · [Reproduce the synthetic benchmark](scripts/pipeline/math-benchmark.ts)
 
 ## Three short science lessons
 

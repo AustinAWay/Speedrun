@@ -13,13 +13,18 @@ it("distinguishes invalid, correct, unmatched, unique and ambiguous responses", 
   expect(diagnose(p, "701").kind).toBe("unknown");
   expect(diagnose(p, "6")).toMatchObject({
     kind: "check",
-    candidates: [{ code: "drop-constant" }, { code: "subtract-factor" }],
+    candidates: [
+      { code: "drop-constant" },
+      { code: "subtract-factor" },
+      { code: "drop-constant", before: ["x + 2 = 6"] },
+    ],
   });
   expect(diagnose(p, "16/2")).toMatchObject({
     kind: "check",
     candidates: [
       { code: "same-sign", step: 0 },
-      { code: "stop", step: 1 },
+      { code: "stop", step: 1, before: ["2x = 8"] },
+      { code: "same-sign", step: 1, before: ["x + 2 = 6"] },
     ],
   });
   expect(diagnose(sum(1, 2, 1, 3, false), "0.4")).toMatchObject({
@@ -89,14 +94,15 @@ it("separates unreadable lines from mathematical errors", () => {
   expect(checkWork(product(1, 2, 1, 3, true), "1/2 ÷ 1/3\n1/2 × 3/1\n1.5").kind).toBe("complete");
 });
 
-it("recomputes every displayed route and every generated problem", () => {
+it("recomputes every displayed route and every generated problem", { timeout: 60_000 }, () => {
   expect(audit()).toMatchObject({
     skills: 9,
     problems: 2966,
     errorTypes: 38,
-    routes: 17955,
-    wrongProblemAnswerPairs: 17174,
-    ambiguous: 679,
+    routes: 66262,
+    wrongProblemAnswerPairs: 33427,
+    ambiguous: 12162,
+    differentCauses: 5065,
   });
   expect(demoTracks().every((t) => t.problems.length === 12)).toBe(true);
   expect(generate("linear", 2, () => true)).toEqual([]);

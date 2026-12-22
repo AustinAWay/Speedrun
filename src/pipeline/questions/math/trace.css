@@ -1,0 +1,151 @@
+#own {
+  background: var(--soft);
+  color: var(--accent);
+}
+#own:hover {
+  background: #e1dfff;
+}
+#body .custom {
+  padding: 0;
+}
+.custom textarea {
+  margin-bottom: 16px;
+  font-size: 21px;
+}
+.custom textarea::placeholder {
+  font-size: 16px;
+}
+.custom .primary {
+  width: 100%;
+}
+.custom .warning:not(:empty) {
+  margin-bottom: 16px;
+  color: var(--warn);
+}
+.samples {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 22px;
+}
+.samples h3 {
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+.samples button {
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  text-align: left;
+  color: var(--accent);
+}
+.samples span {
+  font:
+    18px Georgia,
+    serif;
+  color: var(--ink);
+}
+.location {
+  font-size: 12px;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  margin-bottom: 5px;
+}
+.mini {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding-top: 14px;
+}
+.mini label,
+.mini p {
+  grid-column: 1 / -1;
+}
+.mini input {
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid #a3806d;
+  background: #fff;
+  font-size: 17px;
+  min-width: 0;
+  color: var(--ink);
+}
+.mini p:empty {
+  display: none;
+}
+.mini button {
+  background: #fff;
+  color: var(--warn);
+  border: 1px solid #dabda8;
+  font-size: 15px;
+}
+.more {
+  margin: 0;
+}
+.more summary {
+  color: inherit;
+  padding-bottom: 0;
+}
+.trail {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+#model .pager {
+  margin-top: 10px;
+  color: #413885;
+  font-size: 14px;
+}
+#model .pager button {
+  background: #ffffffbf;
+  border: 1px solid #cec9ee;
+  font-size: 19px;
+}
+.move {
+  border-left: 2px solid #aca5ee;
+  padding: 0 16px;
+  margin-left: 8px;
+  position: relative;
+  min-width: 0;
+}
+.move strong {
+  font-size: 13px;
+  color: #4b447e;
+  letter-spacing: 0.012em;
+}
+.move .math {
+  font-size: 23px;
+  margin-top: 2px;
+}
+.move.fault {
+  padding: 12px 16px;
+  background: #fff3e5;
+  border-color: #c56629;
+  border-radius: 0 12px 12px 0;
+}
+.fault strong {
+  color: #8b3a12;
+}
+#model .trail + p {
+  margin-top: 16px;
+}
+#problem .math.long {
+  font-size: clamp(27px, 3.3vw, 40px);
+}
+.probe {
+  display: block;
+  margin-top: 10px;
+  padding-left: 0;
+  font-size: 15px;
+}
+.probe:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+.feedback .math {
+  margin-top: 12px;
+}

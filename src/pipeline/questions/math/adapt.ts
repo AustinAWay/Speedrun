@@ -1,74 +1,57 @@
+import { fillTemplate } from "../formula.ts";
 import type { QuestionDraft } from "../types.ts";
-import { order, percent } from "./arithmetic.ts";
-import { type Problem, parseAnswer } from "./diagnosis.ts";
-import { bothSides, distribute, linear } from "./equations.ts";
-import { product, sum } from "./fractions.ts";
-import type { Skill } from "./generate.ts";
+import { category, compile } from "./compiler.ts";
+import { parseAnswer } from "./diagnosis.ts";
 
-interface Match {
-  skill: Skill;
-  problem: Problem;
-}
-
-function algebra(s: string): Match | null {
-  const simple = /^(\d{1,2})x([+-]\d{1,2})=(-?\d{1,4})$/u.exec(s);
-  const grouped = /^(\d{1,2})\(x([+-]\d{1,2})\)=(-?\d{1,4})$/u.exec(s);
-  const both = /^(\d{1,2})x([+-]\d{1,2})=(\d{1,2})x\+(\d{1,4})$/u.exec(s);
-  const match = simple ?? grouped ?? both;
-  if (!match) return null;
-  const k = both ? Number(both[3]) : 0;
-  const a = Number(match[1]) - k;
-  const b = Number(match[2]);
-  const c = Number(match.at(-1));
-  const x = grouped ? c / a - b : (c - b) / a;
-  if (a < 2 || !b || !Number.isInteger(x) || !x || (both && !k)) return null;
-  if (both) return { skill: "both", problem: bothSides(a, b, x, k) };
-  if (grouped) return { skill: "distribute", problem: distribute(a, b, x) };
-  return { skill: "linear", problem: linear(a, b, x) };
-}
-
-function arithmetic(s: string): Match | null {
-  const pct = /^(\d{1,2})%of(\d{1,4})$/u.exec(s);
-  if (pct) {
-    const p = Number(pct[1]),
-      n = Number(pct[2]);
-    if (p && n && (p * n) % 100 === 0) return { skill: "percent", problem: percent(p, n) };
+function exactKey(d: QuestionDraft) {
+  if (d.type === "number") {
+    if (d.numberKey.unit.trim()) return null;
+    return parseAnswer(String(d.numberKey.variants[0]?.key));
   }
-  const expr = /^(\d{1,3})\+(\d{1,3})\*(\d{1,3})-(\d{1,3})$/u.exec(s);
-  if (expr)
-    return {
-      skill: "order",
-      problem: order(Number(expr[1]), Number(expr[2]), Number(expr[3]), Number(expr[4])),
-    };
-  const f = /^(\d{1,2})\/(\d{1,2})([+*÷-])(\d{1,2})\/(\d{1,2})$/u.exec(s);
-  if (!f) return null;
-  const a = Number(f[1]),
-    b = Number(f[2]),
-    c = Number(f[4]),
-    d = Number(f[5]);
-  if (!a || !c || a >= b || c >= d || b === d) return null;
-  if (f[3] === "+") return { skill: "add", problem: sum(a, b, c, d, false) };
-  if (f[3] === "-") return { skill: "subtract", problem: sum(a, b, c, d, true) };
-  if (f[3] === "*") return { skill: "multiply", problem: product(a, b, c, d, false) };
-  return { skill: "divide", problem: product(a, b, c, d, true) };
+  if (d.type === "written") return parseAnswer(d.modelAnswer, true);
+  if (d.type === "choice")
+    return parseAnswer(d.options.find((o) => o.id === d.key)?.text ?? "", true);
+  return null;
 }
 
-// Only adopt a bank question when both its complete stem and its checked key agree.
-// A narrative, units, rounding requirements or extra constraints stay in the ordinary quiz.
+// Only admit a whole mathematical stem whose independently computed key
+// agrees with the approved answer. Never strip conditions, units or prose.
 export function adapt(draft: QuestionDraft, bankId: string) {
-  if (draft.type !== "number" || draft.numberKey.unit.trim()) return null;
-  const variant = draft.numberKey.variants[0];
-  if (!variant) return null;
+  const key = exactKey(draft);
+  if (key === null || draft.plan.disputed) return null;
   const text = draft.stem
-    .toLowerCase()
     .trim()
-    .replace(/^(?:solve(?: for x)?|find x|calculate|what is|evaluate)\s*:?\s*/u, "")
+    .replace(/^(?:solve(?: for x)?|find x|calculate|what is|evaluate)\b\s*:?\s*/iu, "")
     .replace(/[?.]$/u, "")
-    .replaceAll("−", "-")
-    .replaceAll("×", "*");
+    .replace(/\s+for x$/iu, "");
   if (/\d\s+\d/u.test(text)) return null;
-  const body = text.replaceAll(/\s/gu, "");
-  const match = body.includes("=") ? algebra(body) : arithmetic(body);
-  if (!match || parseAnswer(String(variant.key)) !== match.problem.answer) return null;
-  return { ...match, problem: { ...match.problem, bankId }, atomIds: draft.plan.atomIds };
+  try {
+    const p = compile(text);
+    if (p.answer !== key) return null;
+    return { skill: category(p), problem: { ...p, bankId }, atomIds: draft.plan.atomIds };
+  } catch {
+    return null;
+  }
+}
+
+// The bank stores additional numerical questions as substitutions, not stems.
+// Rebuild each actual question and check its own key before tutoring it.
+export function adaptAll(draft: QuestionDraft, bankId: string) {
+  const first = adapt(draft, bankId);
+  if (!first) return [];
+  const matches = [first];
+  if (draft.type === "number") {
+    const { template, variants } = draft.numberKey;
+    for (const [i, v] of variants.entries()) {
+      if (!i) continue;
+      const stem = fillTemplate(template, v.givens);
+      const candidate = adapt(
+        { ...draft, stem, numberKey: { ...draft.numberKey, variants: [v] } },
+        bankId,
+      );
+      if (candidate)
+        matches.push({ ...candidate, problem: { ...candidate.problem, variant: i + 1 } });
+    }
+  }
+  return matches;
 }

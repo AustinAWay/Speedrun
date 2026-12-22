@@ -10,10 +10,17 @@ export interface Route {
   line: string;
   step: number;
   repair: string;
+  // Verified work before the first illegal move. Only the newly proposed line
+  // changes the value or solution. Following it to completion gives answer.
+  before?: string[];
+  correction?: string;
+  focus?: { prompt: string; value: string };
 }
 
 export interface Problem {
   bankId?: string;
+  variant?: number;
+  probeSources?: string[];
   ask: string;
   expression: string;
   answer: string;
@@ -24,6 +31,7 @@ export interface Problem {
 
 // The browser and the generator share the same exact arithmetic. Never evaluate student text.
 export function reduce(n: bigint, d: bigint) {
+  if (!d) throw new Error("A denominator cannot be zero.");
   if (d < 0n) return reduce(-n, -d);
   let a = n < 0n ? -n : n;
   let b = d;

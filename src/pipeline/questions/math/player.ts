@@ -1,297 +1,282 @@
-import type { Problem, Route } from "./diagnosis.ts";
-import type { Track } from "./generate.ts";
+import { custom } from "./custom.ts";
+import { focusEditor, notebook } from "./notebook.ts";
+import {
+  advance,
+  count,
+  current,
+  freshSet,
+  loadPrompts,
+  newRound,
+  type RecordBook,
+  type Section,
+  skip,
+  start,
+} from "./practice.ts";
+import { visual } from "./replay.ts";
+import { restore } from "./restore.ts";
+import { submit } from "./tutor.ts";
+import { button, el, id, row } from "./ui.ts";
 
-// The HTML exporter bundles this module with diagnosis.ts. Type-only bindings stay local.
-declare function diagnose(
-  p: Problem,
-  text: string,
-): ReturnType<typeof import("./diagnosis.ts").diagnose>;
-declare function parseAnswer(text: string, equation?: boolean): string | null;
-declare const followup: typeof import("./diagnosis.ts").followup;
-declare const renderExpression: typeof import("./scratchpad.ts").renderExpression;
-declare const checkWork: typeof import("./work.ts").checkWork;
-declare const scratchpad: typeof import("./scratchpad.ts").scratchpad;
+const { tracks, key, demo } = loadPrompts(id("data").textContent ?? "");
+const initial = tracks.map((t) => ({ ...t }));
+function read() {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+let book = restore(tracks, read(), demo);
+const drawer = document.querySelector("dialog");
+if (!drawer) throw new Error("No skill menu");
 
-function element(tag: string, text = "", className = "") {
-  const el = document.createElement(tag);
-  el.textContent = text;
-  el.className = className;
-  return el;
+function save() {
+  try {
+    localStorage.setItem(key, JSON.stringify(book));
+    id("saved").textContent = "Saved on this device";
+  } catch {
+    id("saved").textContent = "Saved for this tab only";
+  }
 }
 
-function byId(id: string) {
-  const el = document.getElementById(id);
-  if (!el) throw new Error("Missing player element");
-  return el;
-}
-
-function button(text: string, action: () => void, style = "primary") {
-  const el = document.createElement("button");
-  el.type = "button";
-  el.className = style;
-  el.textContent = text;
-  el.onclick = action;
-  return el;
-}
-
-function position<T>(array: T[], index: number) {
-  const item = array[index];
-  if (!item) throw new Error("Missing exercise");
-  return item;
-}
-
-const tracks: Track[] = JSON.parse(byId("data").textContent ?? "[]");
-const sessions = tracks.map((t) => ({
-  pending: [...t.problems],
-  solved: 0,
-  independent: 0,
-  assisted: false,
-  focus: "",
-}));
-let active = 0;
-const session = () => position(sessions, active);
-const track = () => position(tracks, active);
-const current = () => position(session().pending, 0);
-const panel = byId("panel");
-const card = byId("card");
-
-function sidebar() {
-  const nav = byId("skills");
-  nav.replaceChildren();
+function skills() {
+  const body = id("body");
+  body.replaceChildren();
+  id("dialog-title").textContent = "Choose a skill";
+  const signs = {
+    linear: "x",
+    both: "=",
+    distribute: "( )",
+    add: "+",
+    subtract: "−",
+    multiply: "×",
+    divide: "÷",
+    percent: "%",
+    order: "±",
+  };
   for (const [i, t] of tracks.entries()) {
-    const { solved } = position(sessions, i);
-    const el = button(
+    const record = book.records[i];
+    if (!record) continue;
+    const b = button(
       "",
       () => {
-        if (i !== active) {
-          active = i;
-          show();
-        }
+        drawer?.close();
+        book.current = i;
+        paint();
       },
       "skill",
     );
-    el.setAttribute("aria-current", i === active ? "true" : "false");
-    el.append(
-      element("span", solved === t.problems.length ? "✓" : String(i + 1).padStart(2, "0"), "index"),
-      element("span", t.title),
-      element("small", `${solved}/${t.problems.length}`),
+    b.setAttribute("aria-current", String(i === book.current));
+    b.append(
+      el("span", signs[t.skill]),
+      el("span", t.title),
+      el("small", `${count(record)}/${t.problems.length}`),
     );
-    nav.append(el);
+    body.append(b);
   }
-  const total = sessions.reduce((s, t) => s + t.solved, 0);
-  byId("total").textContent = `${total} solved`;
-  const select = byId("mobile") as HTMLSelectElement;
-  select.replaceChildren(...tracks.map((t, i) => new Option(t.title, String(i))));
-  select.selectedIndex = active;
-  select.onchange = () => {
-    active = select.selectedIndex;
-    show();
-  };
+  drawer?.showModal();
 }
 
-function explain(p: Problem) {
-  const details = document.createElement("details");
-  details.append(element("summary", "See the full solution"));
-  const list = element("ol");
-  for (const s of p.steps) list.append(element("li", s.why));
-  details.append(list);
-  return details;
-}
-
-function entry(label: string, submit: (value: string) => void, cta: string, eq = false) {
-  const form = document.createElement("form");
-  const field = element("label", label);
-  field.setAttribute("for", "answer");
-  const row = element("div", "", "row");
-  const input = document.createElement("input");
-  input.id = "answer";
-  input.maxLength = 80;
-  input.autocomplete = "off";
-  input.spellcheck = false;
-  input.placeholder = eq ? "x = ?" : "Your answer";
-  input.setAttribute("aria-describedby", "format");
-  const send = button(cta, () => {});
-  send.type = "submit";
-  const help = element("small", "Enter a number, exact decimal or fraction.", "format");
-  help.id = "format";
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    if (parseAnswer(input.value, eq) === null) {
-      help.textContent = "Try a number like −2, 0.5, 1/2 or 1 1/2. A denominator cannot be zero.";
-      help.className = "error";
-      input.setAttribute("aria-invalid", "true");
-      input.focus();
-      return;
-    }
-    submit(input.value.trim());
-  };
-  row.append(input, send);
-  form.append(field, row, help);
-  panel.append(form);
-  input.focus({ preventScroll: true });
-}
-
-function advance() {
-  const s = session();
-  const target = s.focus;
-  const i = followup(s.pending, target);
-  if (i > 0) {
-    const next = position(s.pending, i);
-    s.pending.splice(i, 1);
-    s.pending.unshift(next);
-  }
-  s.assisted = false;
-  show();
-}
-
-function success(p: Problem) {
-  const s = session();
-  s.solved++;
-  if (!s.assisted) s.independent++;
-  s.pending.shift();
-  const wasAssisted = s.assisted;
-  s.assisted = false;
-  sidebar();
-  const message = wasAssisted ? "You worked it out." : "That’s right.";
-  panel.replaceChildren(
-    element("h2", `${message}  ${p.answer}`),
-    element("p", p.alternative),
-    explain(p),
-  );
-  const next = button(s.pending.length ? "Next problem →" : "See results →", advance);
-  panel.append(next);
-  next.focus({ preventScroll: true });
-}
-
-function guided(index: number, note = "") {
-  const p = current();
-  const s = position(p.steps, index);
-  session().assisted = true;
-  const final = index === p.steps.length - 1;
-  panel.replaceChildren(element("div", `Step ${index + 1} of ${p.steps.length}`, "eyebrow"));
-  if (note) panel.append(element("p", note, "note"));
-  for (const prev of p.steps.slice(0, index)) panel.append(element("p", prev.why, "previous"));
-  entry(
-    s.prompt,
-    (value) => {
-      if (parseAnswer(value, final && p.ask === "Solve for x") !== s.value) {
-        guided(index, `Check this step. ${s.why}`);
-      } else if (final) success(p);
-      else guided(index + 1);
-    },
-    "Check step",
-    final && p.ask === "Solve for x",
-  );
-  panel.append(button("Show this step", () => guided(index, s.why), "link"));
-}
-
-function confirmRoutes(value: string, routes: Route[]) {
-  panel.replaceChildren(
-    element("h2", "Which line matches your work?"),
-    element(
+function guide() {
+  id("dialog-title").textContent = "How to enter math";
+  id("body").replaceChildren(
+    el(
       "p",
-      routes.length > 1
-        ? `Several paths lead to ${value}. Choose the one you used.`
-        : `This is one way to get ${value}. Is it yours?`,
+      "Try a single step, a final answer, or paste several lines. Press Enter to check and Shift + Enter for a new line.",
+    ),
+    el("h3", "Equations"),
+    el(
+      "p",
+      "Keep the two sides equal. Write an equation like 5x = 15 or enter the value of x. A note under each checked equation shows one way to obtain it from the previous line.",
+    ),
+    el("h3", "Calculations"),
+    el(
+      "p",
+      "Each line should have the value of the full expression. You can use 1/2, 0.5, or a mixed number like 1 1/2. For division use parentheses around each fraction.",
+    ),
+    el("h3", "Change your work"),
+    el(
+      "p",
+      "Tap the pencil beside any checked line to edit it and the steps below. If you miss a problem, the tutor will keep the steps you got right.",
     ),
   );
-  for (const r of routes) {
-    panel.append(
+  drawer?.showModal();
+}
+
+function resetConfirm() {
+  id("dialog-title").textContent = "Clear this practice set?";
+  id("body").replaceChildren(
+    el("p", "This removes all your answers and progress for these skills from this browser."),
+    row(
+      button("Cancel", progress, "secondary"),
       button(
-        r.line,
+        "Clear progress",
         () => {
-          session().focus = r.code;
-          guided(r.step, r.repair);
+          tracks.splice(0, tracks.length, ...initial.map((t) => ({ ...t })));
+          book = start(tracks);
+          drawer?.close();
+          paint();
         },
-        "choice",
+        "danger",
       ),
+    ),
+  );
+}
+
+function breakdown(record: RecordBook) {
+  const entries = record.results.slice();
+  if (record.paper.done)
+    entries.push(record.paper.revealed ? "shown" : record.paper.assisted ? "guided" : "solo");
+  const solo = entries.filter((type) => type === "solo").length;
+  const shown = entries.filter((type) => type === "shown").length;
+  return { solo, guided: entries.length - shown - solo, shown };
+}
+
+function progress() {
+  id("dialog-title").textContent = "My progress";
+  const body = id("body");
+  body.replaceChildren(
+    el(
+      "p",
+      "Independent solves count when you finish without a correction, hint or interactive aid.",
+    ),
+  );
+  for (const [i, record] of book.records.entries()) {
+    const t = tracks[i];
+    if (!t || !count(record)) continue;
+    const { solo, guided, shown } = breakdown(record);
+    body.append(
+      el("strong", t.title),
+      el("p", `${solo} independent · ${guided} with help · ${shown} solutions viewed`),
     );
   }
-  panel.append(button("I did something else · walk me through it", () => guided(0), "link"));
-  panel.querySelector("button")?.focus({ preventScroll: true });
+  if (!book.records.some((r) => count(r)))
+    body.append(el("p", "Finish your first problem to see your results."));
+  body.append(el("hr"), button("Clear progress", resetConfirm, "danger"));
+  drawer?.showModal();
 }
 
-function check(value: string) {
-  const result = diagnose(current(), value);
-  if (result.kind === "correct") return success(current());
-  session().assisted = true;
-  if (result.kind === "check") return confirmRoutes(value, result.candidates);
-  guided(0, `I can’t tell how you got ${value}. Let’s check one step at a time.`);
+function header(track: Section, r: RecordBook) {
+  const total = book.records.reduce((sum, t) => sum + count(t), 0);
+  id("total").textContent = total ? `${total} solved` : "My progress";
+  id("progress-button").setAttribute("aria-label", `My progress, ${total} solved`);
+  id("subject").textContent = {
+    linear: "Algebra",
+    distribute: "Algebra",
+    both: "Algebra",
+    add: "Fractions",
+    subtract: "Fractions",
+    multiply: "Fractions",
+    divide: "Fractions",
+    order: "Arithmetic",
+    percent: "Percentages",
+  }[track.skill];
+  id("title").textContent = track.title;
+  if (track.custom && r.results.length) id("title").textContent = "Similar problems";
+  progressBar(track, r);
+}
+function progressBar(track: Section, r: RecordBook) {
+  const bar = id("progress");
+  bar.replaceChildren();
+  id("count").textContent = r.queue.length
+    ? `Problem ${r.results.length + 1} of ${track.problems.length}`
+    : "Set complete";
+  for (const [i] of track.problems.entries()) {
+    const s = segment(r, i);
+    bar.append(el("span", "", s));
+  }
+  const skipButton = id("skip");
+  skipButton.hidden = r.queue.length < 2 || r.paper.done;
+  skipButton.onclick = () => {
+    skip(r);
+    paint();
+  };
 }
 
-function complete() {
-  const s = session();
-  card.hidden = true;
-  byId("count").textContent = "Complete";
-  panel.replaceChildren(
-    element("h2", "Skill complete!"),
-    element("p", `${s.independent} solved independently · ${s.solved - s.independent} with help`),
+function summary(track: Section, r: RecordBook) {
+  const { solo, guided, shown } = breakdown(r);
+  id("problem").replaceChildren(
+    el("h2", "Set complete"),
+    el("p", `${solo} independent · ${guided} with help · ${shown} solutions viewed`),
   );
-  const next = sessions.findIndex((t) => t.pending.length > 0);
-  if (next >= 0)
-    panel.append(
-      button("Next skill →", () => {
-        active = next;
-        show();
-      }),
-    );
-  panel.append(
+  id("work").replaceChildren();
+  id("coach").replaceChildren();
+  id("editor").replaceChildren(
     button(
-      "Practice again",
+      demo && !track.custom ? "New problems" : "Repeat this set",
       () => {
-        s.pending = [...track().problems];
-        s.solved = 0;
-        s.independent = 0;
-        s.assisted = false;
-        s.focus = "";
-        show();
+        const round = demo && !track.custom ? r.round + 1 : 0;
+        if (round) track.problems = freshSet(track, round);
+        book.records[book.current] = newRound(track, round);
+        paint();
       },
-      "link",
+      "primary",
     ),
+    button("Choose a skill", skills),
   );
+  id("model").hidden = true;
+  id("editor").querySelector("button")?.focus({ preventScroll: true });
 }
 
-function show() {
-  sidebar();
-  const s = session();
-  const t = track();
-  byId("title").textContent = t.title;
-  const bar = byId("progress");
-  bar.replaceChildren(
-    ...t.problems.map((_, i) =>
-      element("span", "", i < s.solved ? "done" : i === s.solved ? "now" : ""),
-    ),
-  );
-  if (!s.pending.length) return complete();
-  const p = current();
-  card.hidden = false;
-  byId("ask").textContent = p.ask;
-  renderExpression(byId("expression"), p.expression);
-  byId("count").textContent = `Problem ${s.solved + 1} / ${t.problems.length}`;
-  panel.replaceChildren();
-  if (s.focus && p.routes.some((r) => r.code === s.focus))
-    panel.append(element("p", "Try the same step with new numbers.", "note"));
-  s.focus = "";
-  entry("Your answer", check, "Check answer →", p.ask === "Solve for x");
-  panel.append(
-    button(
-      "Check my work",
-      () =>
-        scratchpad(p, {
-          check: (q, text) => {
-            const r = checkWork(q, text);
-            if (r.kind === "wrong") session().assisted = true;
-            return r;
-          },
-          done: () => success(p),
-          hint: () => guided(0),
-          back: show,
-          panel,
-          button,
-        }),
-      "link",
-    ),
-  );
-  panel.append(button("Help me start", () => guided(0), "link"));
+function paint(focus = false) {
+  const { record, track, paper, problem: p } = current(book, tracks);
+  header(track, record);
+  save();
+  if (!p) return summary(track, record);
+  const next = () => {
+    advance(record, track);
+    paint(true);
+  };
+  notebook({ p, paper, next, last: record.queue.length === 1, save, update: () => paint(true) });
+  const model = id("model");
+  model.hidden = false;
+  visual(model, p, paper, track.custom ? "Explore the calculation" : track.title, () => {
+    if (!paper.done) {
+      paper.assisted = true;
+      save();
+    }
+  });
+  if (focus) focusEditor(paper);
 }
-show();
+
+if (demo) {
+  id("own").hidden = false;
+  id("own").onclick = () =>
+    custom(drawer, (track, work) => {
+      const problem = track.problems[0];
+      if (!problem) return;
+      book.custom = problem.expression;
+      book.current = initial.length;
+      tracks[book.current] = track;
+      const r = newRound(track);
+      book.records[book.current] = r;
+      if (work.trim()) {
+        r.paper.draft = work;
+        submit(problem, r.paper);
+      }
+      paint(true);
+    });
+}
+id("guide").onclick = guide;
+id("browse").onclick = skills;
+id("progress-button").onclick = progress;
+id("close").onclick = () => drawer.close();
+drawer.onclick = (event) => {
+  if (event.target !== drawer) return;
+  const b = drawer.getBoundingClientRect();
+  if (
+    event.clientX < b.left ||
+    event.clientX > b.right ||
+    event.clientY < b.top ||
+    event.clientY > b.bottom
+  )
+    drawer.close();
+};
+paint();
+
+function segment(r: RecordBook, i: number) {
+  const result = r.results[i];
+  const active = i === r.results.length;
+  const mark = r.paper.done && active ? (r.paper.assisted ? "guided" : "solo") : result;
+  return mark === "solo" ? "passed" : mark ? "assisted" : active ? "current" : "";
+}

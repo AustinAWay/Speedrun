@@ -15,7 +15,7 @@ function blocked(reserved: readonly string[]) {
   };
 }
 
-export function publishMath(
+export async function publishMath(
   output: GoalOutput,
   topics: readonly QuestionTopic[],
   reserved: readonly string[],
@@ -23,8 +23,8 @@ export function publishMath(
 ) {
   const tracks = mathTracks(topics, drafts, blocked(reserved), blocked(drafts.map((d) => d.stem)));
   if (!tracks.length) return;
-  output.write("lesson.math.json", { format: "math-practice-v1", tracks });
-  output.writeText("lesson.math.html", mathPage(tracks));
+  output.write("lesson.math.json", { format: "math-practice-v2", tracks });
+  output.writeText("lesson.math.html", await mathPage(tracks));
   const count = tracks.reduce((s, t) => s + t.problems.length, 0);
   output.log(`math: ${count} interactive problems for ${tracks.length} skills in lesson.math.html`);
 }

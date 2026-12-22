@@ -135,6 +135,6 @@ export async function buildPracticeBank(
     `questions: ${accepted.length} approved, ${dropped.length + omitted.length} omitted, ${missing.length} atoms without practice`,
   );
   const drafts = accepted.map((q) => q.draft);
-  if (drafts.length && !missing.length) publishMath(run.output, topics, reserved, drafts);
+  if (drafts.length && !missing.length) await publishMath(run.output, topics, reserved, drafts);
   return { accepted, missing };
 }

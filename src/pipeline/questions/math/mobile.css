@@ -1,56 +1,155 @@
-@media (max-width: 880px) {
-  main.wrap {
-    display: block;
-    max-width: 700px;
-    padding: 24px 0;
+@media (max-width: 850px) {
+  .layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
   }
-  nav,
-  aside .eyebrow {
+  .paper {
+    min-height: auto;
+  }
+  .wrap {
+    max-width: 680px;
+  }
+  .lesson {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .tracker {
+    flex-basis: 100%;
+  }
+  .lesson {
+    padding: 22px 0 14px;
+  }
+  .brand {
+    font-size: 20px;
+  }
+  .top {
+    min-height: 60px;
+  }
+  .top button {
+    padding: 7px;
+  }
+  #browse {
+    margin-left: auto;
+  }
+  #progress-button {
+    margin-left: 0;
+  }
+  .paper {
+    border-radius: 18px;
+  }
+  #problem .math {
+    font-size: clamp(30px, 8vw, 45px);
+    margin-top: 14px;
+  }
+  #problem {
+    padding-bottom: 20px;
+  }
+  .tools small {
     display: none;
   }
-  #mobile {
-    display: block;
-    width: 100%;
-    margin-bottom: 25px;
-    padding: 10px;
+  .top {
+    gap: 6px;
+  }
+  .bottom {
+    align-items: flex-start;
+    gap: 0;
+  }
+  #saved {
+    padding-top: 12px;
+    text-align: right;
   }
 }
-@media (max-width: 560px) {
-  .badge {
+@media (max-width: 530px) {
+  #own,
+  #browse {
+    font-size: 14px;
+    padding: 6px;
+  }
+  .top button {
+    font-size: 14px;
+    gap: 6px;
+  }
+  #progress-button span {
     display: none;
   }
-  header .wrap {
-    height: 60px;
+  #progress-button {
+    min-width: 44px;
   }
-  #panel,
-  #card {
-    padding: 24px;
+  .brand {
+    gap: 5px;
+    font-size: 20px;
   }
-  #card svg {
-    right: -120px;
-    opacity: 0.14;
+  .brand svg {
+    width: 28px;
   }
-  .row {
-    flex-direction: column;
+  #own svg,
+  #browse svg {
+    display: none;
   }
-  #count {
-    font-size: 12px;
+  .paper {
+    padding: 20px;
   }
-  #progress {
-    margin: 16px 0;
+  .actions {
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  form {
+    padding-top: 17px;
+  }
+  .tools {
+    gap: 1px;
+  }
+  .tools button {
+    flex: 1;
+    min-width: 30px;
+  }
+  .feedback {
+    padding: 14px;
+  }
+  .route {
+    font-size: 16px;
+  }
+  .actions .primary {
+    min-width: auto;
+  }
+  .bottom {
+    font-size: 13px;
+  }
+  .bottom #saved {
+    max-width: 46%;
+  }
+  #body .skill {
+    padding: 12px 5px;
+    gap: 6px;
+  }
+  dialog {
+    padding: 18px;
   }
 }
-.fraction {
-  display: inline-flex;
-  vertical-align: middle;
-  flex-direction: column;
-  font-size: 0.78em;
-  line-height: 1.08;
-  text-align: center;
+@media (prefers-reduced-motion: reduce) {
+  #model .diagram .balance,
+  #model .diagram .tray {
+    transition: none;
+  }
 }
-.fraction span {
-  padding: 0 0.1em;
-}
-.fraction span:first-child {
-  border-bottom: 2px solid currentColor;
+
+@media (max-width: 390px) {
+  .brand {
+    font-size: 17px;
+  }
+  .brand svg {
+    width: 22px;
+  }
+  .top {
+    gap: 2px;
+  }
+  #own,
+  #browse {
+    font-size: 13px;
+    padding: 4px;
+  }
+  #progress-button {
+    padding: 3px;
+    min-width: 36px;
+  }
 }

@@ -1,0 +1,148 @@
+#model {
+  border-radius: 24px;
+  background: #eaeaff;
+  border: 1px solid #dcdafa;
+  padding: 25px 26px;
+  overflow: hidden;
+}
+#model h2 {
+  font-size: 18px;
+  letter-spacing: -0.022em;
+}
+#model .tag {
+  font-size: 13px;
+  font-weight: 630;
+  color: #4f4890;
+}
+#model figure {
+  margin: 12px -12px;
+  display: grid;
+  place-items: center;
+  min-height: 206px;
+  background: radial-gradient(#6155b027 0.9px, transparent 0.95px);
+  background-size: 16px 16px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+#model svg.diagram {
+  width: 100%;
+  display: block;
+  max-width: 430px;
+  overflow: visible;
+}
+#model p {
+  font-size: 15px;
+  color: #3f4463;
+  margin: 12px 0 0;
+}
+#model .diagram text {
+  font: 600 18px system-ui;
+  fill: #1c2040;
+}
+#model .diagram .math-text {
+  font:
+    italic bold 23px Georgia,
+    serif;
+}
+#model .diagram .light {
+  fill: #fff;
+}
+#model .diagram .small {
+  font-size: 15px;
+  font-weight: 570;
+}
+#model .diagram .balance {
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: 200px 64px;
+}
+#model .diagram .tray {
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#model .reading {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 10px;
+  min-height: 50px;
+  padding: 8px;
+  background: #ffffffa6;
+  border-radius: 12px;
+  font-weight: 630;
+  color: #352e89;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.3;
+}
+#model .reading .math {
+  font-size: 23px;
+}
+#model .meter {
+  margin-top: 16px;
+  gap: 14px;
+}
+#model .meter button {
+  background: white;
+  min-width: 44px;
+  height: 44px;
+  border: 1px solid #c4c5e7;
+  font-size: 22px;
+  font-weight: 500;
+}
+#model input[type="range"] {
+  width: 100%;
+  min-width: 50px;
+  cursor: pointer;
+  margin: 0;
+  accent-color: var(--accent);
+  height: 38px;
+}
+#model .test {
+  background: white;
+  color: #393281;
+  width: 100%;
+  border: 1px solid #bdbce0;
+  margin-top: 13px;
+}
+#model .test:hover {
+  border-color: var(--accent);
+}
+#model .options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+#model .options button {
+  background: white;
+  color: #352e89;
+  flex: 1;
+  border: 1px solid #bbb9e7;
+  font-size: 20px;
+}
+#model .options button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+#model .reading.good {
+  background: #d1f4e1;
+  color: #075537;
+}
+#model .reading.off {
+  background: #fff2df;
+  color: #743509;
+}
+@media (max-width: 850px) {
+  #model {
+    padding: 20px;
+    border-radius: 18px;
+  }
+  #model figure {
+    min-height: 0;
+  }
+  #model .diagram {
+    max-height: 200px;
+  }
+}
+#model .meter button:hover {
+  border-color: var(--accent);
+}

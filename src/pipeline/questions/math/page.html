@@ -1,39 +1,68 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
-<title>Speedrun · Math practice</title>
-<style>/*STYLE*/</style>
-</head>
-<body>
-<header><div class="wrap">
-<div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M0 24 9 8h6L6 24zm9 0 9-16h6l-9 16zm9 0 9-16h5l-9 16z" fill="#bdff74"/></svg>Speedrun</div>
-<span class="badge">Math practice</span><span id="total"></span>
-</div></header>
-<main class="wrap">
-<aside><div class="eyebrow">Practice by skill</div><nav id="skills" aria-label="Skills"></nav>
-<select id="mobile" aria-label="Skill"></select></aside>
-<section>
-<div class="head"><h1 id="title">Math practice</h1><span id="count"></span></div>
-<div id="progress" aria-hidden="true"></div>
-<div class="sheet">
-<div id="card">
-<svg viewBox="0 0 300 300" aria-hidden="true">
-<g stroke="currentColor" fill="none" stroke-width="1.6">
-<ellipse cx="150" cy="150" rx="145" ry="57" transform="rotate(-35 150 150)"/>
-<ellipse cx="150" cy="150" rx="145" ry="57" transform="rotate(25 150 150)"/>
-<ellipse cx="150" cy="150" rx="145" ry="57" transform="rotate(85 150 150)"/>
-</g><circle cx="150" cy="150" r="11" fill="currentColor"/></svg>
-<div class="eyebrow" id="ask"></div>
-<div id="expression"></div>
-</div>
-<div id="panel" aria-live="polite"></div>
-</div>
-</section>
-</main>
-<script type="application/json" id="data">"__DATA__"</script>
-<script type="module">/*PLAYER*/</script>
-</body>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+    <title>Speedrun · Math practice</title>
+    <style>/*STYLE*/</style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="brand">
+          <svg width="33" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M0 24 9 8h6L6 24zm9 0 9-16h6l-9 16zm9 0 9-16h5l-9 16z" fill="currentColor"/></svg>
+          Speedrun
+        </div>
+        <button type="button" id="browse" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+          Skills
+        </button>
+        <button type="button" id="own" hidden aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+          <span>Try your own</span>
+        </button>
+        <button type="button" id="progress-button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-7h4v7zM10 20V4h4v16zM17 20V9h4v11z"/></svg>
+          <span id="total">My progress</span>
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="lesson">
+        <div>
+          <div id="subject" class="eyebrow"></div>
+          <h1 id="title">Math practice</h1>
+        </div>
+        <div class="tracker">
+          <div class="row"><span id="count"></span><button id="skip" type="button">Skip for now <span aria-hidden="true">→</span></button></div>
+          <div id="progress" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="layout">
+        <section class="paper" aria-label="Work area">
+          <div id="problem"></div>
+          <div id="work"></div>
+          <div id="coach" aria-live="polite"></div>
+          <div id="editor"></div>
+          <noscript>Enable JavaScript in your browser to check your work offline.</noscript>
+        </section>
+        <aside id="model" aria-label="Visual model"></aside>
+      </div>
+      <div class="bottom">
+        <button type="button" id="guide" aria-haspopup="dialog">How to enter math</button>
+        <span id="saved"></span>
+      </div>
+    </main>
+    <dialog id="drawer" aria-labelledby="dialog-title">
+      <div class="row">
+        <h2 id="dialog-title">Practice skills</h2>
+        <button type="button" id="close" aria-label="Close">×</button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <script type="application/json" id="data">"__DATA__"</script>
+    <script>/*PLAYER*/</script>
+  </body>
 </html>

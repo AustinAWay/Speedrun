@@ -21,6 +21,7 @@ export interface Track {
   skill: Skill;
   title: string;
   topicId: string;
+  topicIds?: string[];
   atomIds: string[];
   problems: Problem[];
 }

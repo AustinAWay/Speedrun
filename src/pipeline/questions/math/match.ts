@@ -1,6 +1,8 @@
 import type { QuestionDraft, QuestionTopic } from "../types.ts";
-import { adapt } from "./adapt.ts";
+import { adaptAll } from "./adapt.ts";
+import { variants } from "./compiler.ts";
 import { generate, type Skill, skills, type Track } from "./generate.ts";
+import { probeSources } from "./probe.ts";
 
 const operators = [
   ["add", /\b(?:add|adding|addition|sum)\b/u],
@@ -50,8 +52,7 @@ export function mathTracks(
 ) {
   const result = new Map<Skill, Track>();
   const bank = drafts
-    .map((d, i) => adapt(d, `b${i + 1}`))
-    .filter((q) => q !== null)
+    .flatMap((d, i) => adaptAll(d, `b${i + 1}`))
     .filter((q) => !reserved(q.problem.expression));
   for (const topic of topics) {
     const claims = topic.atoms.filter((a) => a.kind !== "misconception" && a.status !== "disputed");
@@ -59,26 +60,39 @@ export function mathTracks(
     const label = [topic.name, topic.learnerCan].join(". ");
     const items = bank.filter((q) => q.atomIds.some((id) => claims.some((c) => c.id === id)));
     for (const skill of new Set([...items.map((q) => q.skill), ...matchSkills(label)])) {
-      if (result.has(skill)) continue;
       const existing = items.filter((q) => q.skill === skill).map((q) => q.problem);
-      const adopted = new Map(existing.map((q) => [q.expression, q]));
-      const extra = generate(
-        skill,
-        12 - adopted.size,
-        (text) => adopted.has(text) || reserved(text) || inBank(text),
-      );
-      const problems = [...adopted.values(), ...extra];
-      if (!problems.length) continue;
-      result.set(skill, {
+      const track = result.get(skill) ?? {
         skill,
         title: skills[skill],
         topicId: topic.id,
-        atomIds: claims.map((a) => a.id),
-        problems,
-      });
+        atomIds: [],
+        problems: [],
+      };
+      const adopted = new Map([...track.problems, ...existing].map((q) => [q.expression, q]));
+      track.topicIds = [...new Set([...(track.topicIds ?? []), topic.id])];
+      track.atomIds = [...new Set([...track.atomIds, ...claims.map((a) => a.id)])];
+      track.problems = [...adopted.values()];
+      result.set(skill, track);
     }
   }
-  return [...result.values()];
+  const tracks = [...result.values()];
+  for (const track of tracks) completeTrack(track, reserved, inBank);
+  return tracks.filter((t) => t.problems.length);
+}
+
+function completeTrack(t: Track, reserved: (e: string) => boolean, inBank: (e: string) => boolean) {
+  const used = new Set(t.problems.map((p) => p.expression));
+  const blocked = (s: string) => used.has(s) || reserved(s) || inBank(s);
+  const seed = t.problems[0];
+  if (seed && t.problems.length < 12) {
+    const extra = variants(seed, 12 - t.problems.length, blocked);
+    t.problems.push(...extra);
+    for (const p of extra) used.add(p.expression);
+  }
+  if (!seed) t.problems.push(...generate(t.skill, 12, blocked));
+  for (const q of t.problems) used.add(q.expression);
+  for (const q of t.problems) q.probeSources = probeSources(q, blocked);
+  if (seed && t.skill === "linear") t.title = "Linear equations";
 }
 
 function equationSkills(text: string): Skill[] {
